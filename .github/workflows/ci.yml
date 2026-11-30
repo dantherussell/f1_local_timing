@@ -83,6 +83,14 @@ jobs:
         uses: browser-actions/setup-chrome@v2
         with:
           chrome-version: 157.0.8103.78
+          install-chromedriver: true
+
+      # The runner ships its own (newer) chromedriver in /usr/bin; put the
+      # driver matching Chrome 157 first on PATH so Selenium uses it.
+      - name: Put matching chromedriver first on PATH
+        env:
+          CHROMEDRIVER_PATH: ${{ steps.setup-chrome.outputs.chromedriver-path }}
+        run: dirname "$CHROMEDRIVER_PATH" >> "$GITHUB_PATH"
 
       - name: Set up database
         run: |
@@ -91,7 +99,6 @@ jobs:
 
       - name: Run tests
         env:
-          # Selenium Manager reads SE_BROWSER_PATH, uses this Chrome and
-          # fetches the matching chromedriver instead of the runner's Chrome.
+          # Point Selenium at the pinned Chrome 157 instead of the runner's Chrome.
           SE_BROWSER_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: bundle exec rspec
