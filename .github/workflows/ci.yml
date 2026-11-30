@@ -75,10 +75,23 @@ jobs:
           ruby-version: .ruby-version
           bundler-cache: true
 
+      # Pin Chrome: Chrome 158 rejects the "*" origin Capybara 3.40.0's
+      # ChromeDriver#reset! passes to Storage.clearDataForOrigin.
+      # Remove once a Capybara release fixes teamcapybara/capybara#2865.
+      - name: Set up Chrome
+        id: setup-chrome
+        uses: browser-actions/setup-chrome@v2
+        with:
+          chrome-version: 157.0.8103.78
+
       - name: Set up database
         run: |
           bin/rails db:create
           bin/rails db:schema:load
 
       - name: Run tests
+        env:
+          # Selenium Manager reads SE_BROWSER_PATH, uses this Chrome and
+          # fetches the matching chromedriver instead of the runner's Chrome.
+          SE_BROWSER_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: bundle exec rspec
